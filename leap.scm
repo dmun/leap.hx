@@ -12,10 +12,7 @@
 (provide leap
          leap-forward
          leap-backward
-         leap-bidirectional
-         leap-extend-forward
-         leap-extend-backward
-         leap-extend-bidirectional)
+         leap-bidirectional)
 
 ;;; Options
 
@@ -58,35 +55,33 @@
 
 ;;; Jump
 
-(define (jump-to! target extend?)
+(define (jump-to! target)
   (save_selection)
   (set-current-selection-object!
-   (range->selection (if extend?
-                         (range (range-anchor (primary-range)) target)
-                         (range target (+ target 1)))))
-  (when (and JUMP-SELECT (not extend?))
+    (range->selection (range target (+ target 1))))
+  (when JUMP-SELECT
     (move_next_word_end)
     (flip_selections)))
 
 
 ;;; Flow
 
-(define (make-label-handler targets extend?)
+(define (make-label-handler targets) 
   (lambda (_ event)
     (if (not (key-event? event))
-        event-result/ignore
-        (let* ([char (key-event-char event)]
-               [index (and char (index-of LABELS char))]
-               [valid? (and index (< index (length targets)))])
-          (when valid?
-            (jump-to! (list-ref targets index) extend?))
-          (scrolloff-restore!)
-          (if valid?
-              event-result/close
-              event-result/ignore-and-close)))))
+      event-result/ignore
+      (let* ([char (key-event-char event)]
+             [index (and char (index-of LABELS char))]
+             [valid? (and index (< index (length targets)))])
+        (when valid?
+          (jump-to! (list-ref targets index)))
+        (scrolloff-restore!)
+        (if valid?
+          event-result/close
+          event-result/ignore-and-close)))))
 
 
-(define (resolve-candidates! candidates rope extend?)
+(define (resolve-candidates! candidates rope) 
   ;; 0 condidates > do nothing
   ;; 1 candidate  > jump
   ;; * candidates > jump and label
@@ -95,16 +90,16 @@
      (scrolloff-restore!)
      (set-status! "leap: no match")]
     [(null? (cdr candidates))
-     (jump-to! (car candidates) extend?)
+     (jump-to! (car candidates)) 
      (scrolloff-restore!)]
     [else
-     (jump-to! (car candidates) extend?)
+     (jump-to! (car candidates)) 
      (push-labels! (labelled candidates)
                    rope
-                   (make-label-handler (cdr candidates) extend?))]))
+                   (make-label-handler (cdr candidates)))])) 
 
 
-(define (make-match-handler pairs c1 origin direction rope extend?)
+(define (make-match-handler pairs c1 origin direction rope) 
   (lambda (event2)
     (pop-labels!)
     (let ([c2 (on-key-event-char event2)])
@@ -113,8 +108,7 @@
            (find-candidates (find-matching-pair-positions pairs c1 c2)
                             origin
                             direction)
-           rope
-           extend?)
+           rope)
           (scrolloff-restore!)))))
 
 
@@ -135,19 +129,12 @@
 ;; Leap in a direction.
 ;;
 ;; ```scheme
-;; (leap direction extend?)
+;; (leap direction)
 ;; ```
 ;;
-;; direction : 'forward|'backward|'both
-;; extend? : boolean?
+;; direction : 'forward | 'backward | 'both
 ;;
-;; # Examples
-;;
-;; ```scheme
-;; (leap 'forward #f)
-;; ```
-;;
-(define (leap direction extend?)
+(define (leap direction)
   ; disable scrolloff to avoid jumping screen
   (scrolloff-off!)
   (on-key-callback
@@ -160,24 +147,29 @@
                  [origin (range->from (primary-range))])
             (preview! (group-pair-positions pairs c1) origin direction rope)
             (on-key-callback
-              (make-match-handler pairs c1 origin direction rope extend?))))))))
+              (make-match-handler pairs c1 origin direction rope))))))))
 
+
+(define (bare-cursor?)
+  (< 3 (string-length (current-highlighted-text!))))
+
+(define (smart-leap direction)
+  (if (bare-cursor?)
+      (leap direction)
+      (select_regex)))
+
+(define (smart-leap-forward)
+  (smart-leap 'forward))
+
+(define (smart-leap-backward)
+  (smart-leap 'backward))
 
 (define (leap-forward)
-  (leap 'forward #f))
+  (leap 'forward))
 
 (define (leap-backward)
-  (leap 'backward #f))
+  (leap 'backward))
 
 (define (leap-bidirectional)
-  (leap 'both #f))
-
-(define (leap-extend-forward)
-  (leap 'forward #t))
-
-(define (leap-extend-backward)
-  (leap 'backward #t))
-
-(define (leap-extend-bidirectional)
-  (leap 'both #t))
+  (leap 'both))
 
