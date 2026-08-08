@@ -23,7 +23,7 @@
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
 
 
-;;; Small helpers
+;;; Helpers
 
 (define (index-of lst value)
   (define (walk rest i)
@@ -59,7 +59,7 @@
 ;;; Jump
 
 (define (jump-to! target extend?)
-  (save_selection) ;; so C-o can return
+  (save_selection)
   (set-current-selection-object!
    (range->selection (if extend?
                          (range (range-anchor (primary-range)) target)
@@ -71,8 +71,8 @@
 
 ;;; Flow
 
-(define (label-handler targets extend?)
-  (lambda (_state event)
+(define (make-label-handler targets extend?)
+  (lambda (_ event)
     (if (not (key-event? event))
         event-result/ignore
         (let* ([char (key-event-char event)]
@@ -86,7 +86,7 @@
               event-result/ignore-and-close)))))
 
 
-(define (handle-candidates candidates rope extend?)
+(define (resolve-candidates! candidates rope extend?)
   ;; 0 condidates > do nothing
   ;; 1 candidate  > jump
   ;; * candidates > jump and label
@@ -101,16 +101,16 @@
      (jump-to! (car candidates) extend?)
      (push-labels! (labelled candidates)
                    rope
-                   (label-handler (cdr candidates) extend?))]))
+                   (make-label-handler (cdr candidates) extend?))]))
 
 
-(define (second-key-handler pairs c1 origin direction rope extend?)
+(define (make-match-handler pairs c1 origin direction rope extend?)
   (lambda (event2)
     (pop-labels!)
     (let ([c2 (on-key-event-char event2)])
       (if c2
-          (handle-candidates
-           (candidates-from (pair-matches pairs c1 c2)
+          (resolve-candidates!
+           (find-candidates (find-matching-pair-positions pairs c1 c2)
                             origin
                             direction)
            rope
@@ -121,28 +121,46 @@
 (define (preview! groups origin direction rope)
   (let ([entries (apply append
                         (map (lambda (g)
-                               (labelled (candidates-from g origin direction)))
+                               (labelled (find-candidates g origin direction)))
                              groups))]
         [starts (apply append groups)])
     (unless (null? entries)
       (push-labels! (conceal-conflicts entries starts)
                     rope
-                    (lambda (_state _event) event-result/ignore)))))
+                    (lambda _ event-result/ignore)))))
 
 
+;;@doc
+;;
+;; Leap in a direction.
+;;
+;; ```scheme
+;; (leap direction extend?)
+;; ```
+;;
+;; direction : 'forward|'backward|'both
+;; extend? : boolean?
+;;
+;; # Examples
+;;
+;; ```scheme
+;; (leap 'forward #f)
+;; ```
+;;
 (define (leap direction extend?)
+  ; disable scrolloff to avoid jumping screen
   (scrolloff-off!)
   (on-key-callback
-   (lambda (event1)
-     (let ([c1 (on-key-event-char event1)])
-       (if (not c1)
-           (scrolloff-restore!)
-           (let* ([rope (editor->text (editor->doc-id (editor-focus)))]
-                  [pairs (window-pairs rope c1)]
-                  [origin (range->from (primary-range))])
-             (preview! (pair-groups pairs c1) origin direction rope)
-             (on-key-callback
-              (second-key-handler pairs c1 origin direction rope extend?))))))))
+    (lambda (event1)
+      (let ([c1 (on-key-event-char event1)])
+        (if (not c1)
+          (scrolloff-restore!)
+          (let* ([rope (editor->text (editor->doc-id (editor-focus)))]
+                 [pairs (find-window-pairs rope c1)]
+                 [origin (range->from (primary-range))])
+            (preview! (group-pair-positions pairs c1) origin direction rope)
+            (on-key-callback
+              (make-match-handler pairs c1 origin direction rope extend?))))))))
 
 
 (define (leap-forward)

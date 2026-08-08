@@ -5,9 +5,9 @@
 
 (define DEFAULT-HEIGHT 40)
 
-(provide window-pairs
-         pair-matches
-         pair-groups)
+(provide find-window-pairs
+         find-matching-pair-positions
+         group-pair-positions)
           
 
 (define (upper? c)
@@ -22,7 +22,18 @@
   (if (upper? c1) c2 (char-downcase c2)))
 
 
-(define (search-window rope)
+;;@doc
+;;
+;; Return the character bounds of the current search window.
+;;
+;; ```scheme
+;; (current-search-window rope)
+;; ```
+;;
+;; rope : Rope
+;; -> (list start end)
+;;
+(define (current-search-window rope)
   (let* ([area (editor-focused-buffer-area)]
          [height (if area (area-height area) DEFAULT-HEIGHT)]
          [line (get-current-line-number)]
@@ -33,9 +44,20 @@
             (text.rope-len-chars rope)
             (text.rope-line->char rope hi)))))
 
-
-(define (window-pairs rope c1)
-  (let* ([window (search-window rope)]
+;;@doc
+;;
+;; Find character pairs in the current search window.
+;;
+;; ```scheme
+;; (find-window-pairs rope c1)
+;; ```
+;;
+;; rope : Rope
+;; c1 : char
+;; -> (list (position . char))
+;;
+(define (find-window-pairs rope c1)
+  (let* ([window (current-search-window rope)]
          [offset (car window)]
          [chars (string->list
                   (text.rope->string (text.rope->slice rope offset (cadr window))))]
@@ -50,12 +72,37 @@
     (walk chars 0 '())))
 
 
-(define (pair-matches pairs c1 c2)
+;;@doc
+;;
+;; Find pair positions whose second character matches c2.
+;;
+;; ```scheme
+;; (find-matching-pair-positions pairs c1 c2)
+;; ```
+;;
+;; pairs : (list (position . char))
+;; c1 : char
+;; c2 : char
+;; -> (list position)
+;;
+(define (find-matching-pair-positions pairs c1 c2)
   (let ([same? (char-matcher c1)])
     (map car (filter (lambda (p) (same? (cdr p) c2)) pairs))))
 
 
-(define (pair-groups pairs c1)
+;;@doc
+;;
+;; Group pair positions by their second character.
+;;
+;; ```scheme
+;; (group-pair-positions pairs c1)
+;; ```
+;;
+;; pairs : (list (position . char))
+;; c1 : char
+;; -> (list (list position))
+;;
+(define (group-pair-positions pairs c1)
   (define (keys rest acc)
     (cond
       [(null? rest) (reverse acc)]

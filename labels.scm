@@ -1,7 +1,7 @@
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
 (define CONCEALED-LABEL " ")
 
-(provide candidates-from
+(provide find-candidates
          conceal-conflicts
          labelled)
 
@@ -12,7 +12,7 @@
        labels))
 
 
-(define (candidates-from positions origin direction)
+(define (find-candidates positions origin direction)
   (sort (filter (lambda (p)
                   (cond
                     [(equal? direction 'forward) (> p origin)]
@@ -20,10 +20,6 @@
                     [else (not (= p origin))]))
                 positions)
         (lambda (a b) (< (abs (- a origin)) (abs (- b origin))))))
-
-
-(define (label-pos p)
-  (+ 2 p))
 
 
 (define (labelled candidates)
