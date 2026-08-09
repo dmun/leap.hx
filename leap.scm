@@ -71,7 +71,7 @@
 
 (define (make-label-handler targets) 
   (lambda (event)
-    (pop-labels!)
+    (clear-labels!)
     (let* ([char (on-key-event-char event)]
            [index (and char (index-of LABELS char))]
            [valid? (and index (< index (length targets)))])
@@ -83,43 +83,43 @@
         event-result/ignore-and-close))))
 
 
-(define (resolve-candidates! candidates)
-  ;; 0 condidates > do nothing
-  ;; 1 candidate  > jump
-  ;; * candidates > jump and label
+(define (resolve-targets! targets)
+  ;; 0 targets > do nothing
+  ;; 1 target  > jump
+  ;; * targets > jump and label
   (cond
-    [(null? candidates)
+    [(null? targets)
      (scrolloff-restore!)
      (set-status! "leap: no match")]
-    [(null? (cdr candidates))
-     (jump-to! (car candidates)) 
+    [(null? (cdr targets))
+     (jump-to! (car targets)) 
      (scrolloff-restore!)]
     [else
-     (jump-to! (car candidates)) 
-     (push-labels! (labelled candidates))
-     (on-key-callback (make-label-handler (cdr candidates)))]))
+     (jump-to! (car targets)) 
+     (set-labels! (labelled targets))
+     (on-key-callback (make-label-handler (cdr targets)))]))
 
 
 (define (make-match-handler pairs c1 origin direction) 
   (lambda (event2)
-    (pop-labels!)
+    (clear-labels!)
     (let ([c2 (on-key-event-char event2)])
       (if c2
-          (resolve-candidates!
-           (find-candidates (find-matching-pair-positions pairs c1 c2)
+          (resolve-targets!
+           (find-targets (find-matching-pair-positions pairs c1 c2)
                             origin
                             direction))
           (scrolloff-restore!)))))
 
 
 (define (preview! groups origin direction)
-  (let ([entries (apply append
+  (let ([targets (apply append
                         (map (lambda (g)
-                               (labelled (find-candidates g origin direction)))
+                               (labelled (find-targets g origin direction)))
                              groups))]
         [starts (apply append groups)])
-    (unless (null? entries)
-      (push-labels! (conceal-conflicts entries starts)))))
+    (unless (null? targets)
+      (set-labels! (conceal-conflicts targets starts)))))
 
 
 ;;@doc
