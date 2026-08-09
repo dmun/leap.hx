@@ -12,7 +12,10 @@
 (provide leap
          leap-forward
          leap-backward
-         leap-bidirectional)
+         leap-bidirectional
+         smart-leap-forward
+         smart-leap-backward
+         smart-leap-bidirectional)
 
 ;;; Options
 
@@ -146,7 +149,7 @@
 
 
 (define (bare-cursor?)
-  (< 3 (string-length (current-highlighted-text!))))
+  (> 3 (string-length (current-highlighted-text!))))
 
 (define (smart-leap direction)
   (if (bare-cursor?)
@@ -158,6 +161,9 @@
 
 (define (smart-leap-backward)
   (smart-leap 'backward))
+
+(define (smart-leap-bidirectional)
+  (leap 'both))
 
 (define (leap-forward)
   (leap 'forward))
