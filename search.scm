@@ -5,7 +5,7 @@
 
 (define DEFAULT-HEIGHT 40)
 
-(provide find-window-pairs
+(provide find-view-targets
          find-matching-pair-positions
          group-pair-positions)
           
@@ -49,15 +49,16 @@
 ;; Find character pairs in the current search window.
 ;;
 ;; ```scheme
-;; (find-window-pairs rope c1)
+;; (find-view-targets rope c1)
 ;; ```
 ;;
 ;; rope : Rope
 ;; c1 : char
 ;; -> (list (position . char))
 ;;
-(define (find-window-pairs rope c1)
-  (let* ([window (current-search-window rope)]
+(define (find-view-targets view-id c1)
+  (let* ([rope (editor->text (editor->doc-id view-id))]
+         [window (current-search-window rope)]
          [offset (car window)]
          [chars (string->list
                   (text.rope->string (text.rope->slice rope offset (cadr window))))]

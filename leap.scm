@@ -112,14 +112,14 @@
           (scrolloff-restore!)))))
 
 
-(define (preview! groups origin direction)
-  (let ([targets (apply append
+(define (preview! targets origin direction)
+  (let ([sub-targets (apply append
                         (map (lambda (g)
                                (labelled (find-targets g origin direction)))
-                             groups))]
-        [starts (apply append groups)])
-    (unless (null? targets)
-      (set-labels! (conceal-conflicts targets starts)))))
+                             targets))]
+        [starts (apply append targets)])
+    (unless (null? sub-targets)
+      (set-labels! (conceal-conflicts sub-targets starts)))))
 
 
 ;;@doc
@@ -137,15 +137,14 @@
   (scrolloff-off!)
   (on-key-callback
     (lambda (event1)
-      (let ([c1 (on-key-event-char event1)])
-        (if (not c1)
+      (let ([ch1 (on-key-event-char event1)])
+        (if (not ch1)
           (scrolloff-restore!)
-          (let* ([rope (editor->text (editor->doc-id (editor-focus)))]
-                 [pairs (find-window-pairs rope c1)]
-                 [origin (range->from (primary-range))])
-            (preview! (group-pair-positions pairs c1) origin direction)
+          (let ([targets (find-view-targets (editor-focus) ch1)]
+                [cursor (range->from (primary-range))])
+            (preview! (group-pair-positions targets ch1) cursor direction)
             (on-key-callback
-              (make-match-handler pairs c1 origin direction))))))))
+              (make-match-handler targets ch1 cursor direction))))))))
 
 
 (define (bare-cursor?)
