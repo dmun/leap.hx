@@ -100,24 +100,25 @@
      (on-key-callback (make-label-handler (cdr targets)))]))
 
 
-(define (make-match-handler pairs c1 origin direction) 
+(define (make-match-handler pairs ch1 origin direction) 
   (lambda (event2)
     (clear-labels!)
-    (let ([c2 (on-key-event-char event2)])
-      (if c2
+    (let ([ch2 (on-key-event-char event2)])
+      (if ch2
           (resolve-targets!
-           (find-targets (find-matching-pair-positions pairs c1 c2)
+           (find-targets (find-matching-pair-positions pairs ch1 ch2)
                             origin
                             direction))
           (scrolloff-restore!)))))
 
 
-(define (preview! targets origin direction)
-  (let ([sub-targets (apply append
-                        (map (lambda (g)
-                               (labelled (find-targets g origin direction)))
-                             targets))]
-        [starts (apply append targets)])
+(define (preview! pairs ch1 origin direction)
+  (let* ([pair-groups (pairs->pair-groups pairs ch1)]
+         [sub-targets (apply append
+                        (map (lambda (target)
+                               (labelled (find-targets target origin direction)))
+                             pair-groups))]
+         [starts (apply append pair-groups)])
     (unless (null? sub-targets)
       (set-labels! (conceal-conflicts sub-targets starts)))))
 
@@ -140,11 +141,11 @@
       (let ([ch1 (on-key-event-char event1)])
         (if (not ch1)
           (scrolloff-restore!)
-          (let ([targets (find-view-targets (editor-focus) ch1)]
-                [cursor (range->from (primary-range))])
-            (preview! (group-pair-positions targets ch1) cursor direction)
+          (let* ([pairs (find-view-pairs (editor-focus) ch1)]
+                 [cursor (range->from (primary-range))])
+            (preview! pairs ch1 cursor direction)
             (on-key-callback
-              (make-match-handler targets ch1 cursor direction))))))))
+              (make-match-handler pairs ch1 cursor direction))))))))
 
 
 (define (bare-cursor?)

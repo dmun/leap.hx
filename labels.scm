@@ -12,14 +12,14 @@
        labels))
 
 
-(define (find-targets positions origin direction)
+(define (find-targets positions cursor direction)
   (sort (filter (lambda (p)
                   (cond
-                    [(equal? direction 'forward) (> p origin)]
-                    [(equal? direction 'backward) (< p origin)]
-                    [else (not (= p origin))]))
+                    [(equal? direction 'forward) (> p cursor)]
+                    [(equal? direction 'backward) (< p cursor)]
+                    [else (not (= p cursor))]))
                 positions)
-        (lambda (a b) (< (abs (- a origin)) (abs (- b origin))))))
+        (lambda (a b) (< (abs (- a cursor)) (abs (- b cursor))))))
 
 
 (define (labelled targets)

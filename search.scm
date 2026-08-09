@@ -5,21 +5,21 @@
 
 (define DEFAULT-HEIGHT 40)
 
-(provide find-view-targets
+(provide find-view-pairs
          find-matching-pair-positions
-         group-pair-positions)
+         pairs->pair-groups)
           
 
-(define (upper? c)
-  (not (char=? c (char-downcase c))))
+(define (upper? ch)
+  (not (char=? ch (char-downcase ch))))
 
 
-(define (char-matcher c1)
-  (if (upper? c1) char=? char-ci=?))
+(define (char-matcher ch1)
+  (if (upper? ch1) char=? char-ci=?))
 
 
-(define (fold-case c1 c2)
-  (if (upper? c1) c2 (char-downcase c2)))
+(define (fold-case ch1 ch2)
+  (if (upper? ch1) ch2 (char-downcase ch2)))
 
 
 ;;@doc
@@ -49,46 +49,46 @@
 ;; Find character pairs in the current search window.
 ;;
 ;; ```scheme
-;; (find-view-targets rope c1)
+;; (find-view-pairs rope ch1)
 ;; ```
 ;;
 ;; rope : Rope
-;; c1 : char
+;; ch1 : char
 ;; -> (list (position . char))
 ;;
-(define (find-view-targets view-id c1)
+(define (find-view-pairs view-id ch1)
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)]
          [offset (car window)]
          [chars (string->list
                   (text.rope->string (text.rope->slice rope offset (cadr window))))]
-         [same? (char-matcher c1)])
+         [same? (char-matcher ch1)])
     (define (walk rest i acc)
       (if (or (null? rest) (null? (cdr rest)))
         (reverse acc)
         (walk (cdr rest)
               (+ i 1)
-              (if (same? (car rest) c1)
+              (if (same? (car rest) ch1)
                 (cons (cons (+ offset i) (cadr rest)) acc) acc))))
     (walk chars 0 '())))
 
 
 ;;@doc
 ;;
-;; Find pair positions whose second character matches c2.
+;; Find pair positions whose second character matches ch2.
 ;;
 ;; ```scheme
-;; (find-matching-pair-positions pairs c1 c2)
+;; (find-matching-pair-positions pairs ch1 ch2)
 ;; ```
 ;;
 ;; pairs : (list (position . char))
-;; c1 : char
-;; c2 : char
+;; ch1 : char
+;; ch2 : char
 ;; -> (list position)
 ;;
-(define (find-matching-pair-positions pairs c1 c2)
-  (let ([same? (char-matcher c1)])
-    (map car (filter (lambda (p) (same? (cdr p) c2)) pairs))))
+(define (find-matching-pair-positions pairs ch1 ch2)
+  (let ([same? (char-matcher ch1)])
+    (map car (filter (lambda (p) (same? (cdr p) ch2)) pairs))))
 
 
 ;;@doc
@@ -96,21 +96,20 @@
 ;; Group pair positions by their second character.
 ;;
 ;; ```scheme
-;; (group-pair-positions pairs c1)
+;; (pairs->pair-groups pairs ch1)
 ;; ```
 ;;
 ;; pairs : (list (position . char))
-;; c1 : char
+;; ch1 : char
 ;; -> (list (list position))
 ;;
-(define (group-pair-positions pairs c1)
+(define (pairs->pair-groups pairs ch1)
   (define (keys rest acc)
     (cond
       [(null? rest) (reverse acc)]
-      [(member (fold-case c1 (cdr (car rest))) acc) (keys (cdr rest) acc)]
-      [else (keys (cdr rest) (cons (fold-case c1 (cdr (car rest))) acc))]))
+      [(member (fold-case ch1 (cdr (car rest))) acc) (keys (cdr rest) acc)]
+      [else (keys (cdr rest) (cons (fold-case ch1 (cdr (car rest))) acc))]))
   (map (lambda (key)
          (map car
-              (filter (lambda (p) (equal? (fold-case c1 (cdr p)) key)) pairs)))
+              (filter (lambda (p) (equal? (fold-case ch1 (cdr p)) key)) pairs)))
        (keys pairs '())))
-
