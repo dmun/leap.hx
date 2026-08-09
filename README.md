@@ -1,4 +1,4 @@
-# <img align="left" width="150" height="120" src="../media/rabbit-transparent.png?raw=true"> leap.hx
+# <img align="left" width="250" height="100" src="../media/rabbit-transparent.png?raw=true"> leap.hx
 
 Helix implementation of [leap.nvim](https://codeberg.org/andyg/leap.nvim).
 
