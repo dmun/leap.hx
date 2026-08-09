@@ -6,21 +6,17 @@
 (define DEFAULT-HEIGHT 40)
 
 (provide find-view-pairs
-         find-matching-pair-positions
-         pairs->pair-groups)
-          
+  find-matching-pair-positions
+  pairs->pair-groups)
 
 (define (upper? ch)
   (not (char=? ch (char-downcase ch))))
 
-
 (define (char-matcher ch1)
   (if (upper? ch1) char=? char-ci=?))
 
-
 (define (fold-case ch1 ch2)
   (if (upper? ch1) ch2 (char-downcase ch2)))
-
 
 ;;@doc
 ;;
@@ -40,9 +36,9 @@
          [lo (max 0 (- line height))]
          [hi (+ line height 1)])
     (list (text.rope-line->char rope lo)
-          (if (>= hi (text.rope-len-lines rope))
-            (text.rope-len-chars rope)
-            (text.rope-line->char rope hi)))))
+      (if (>= hi (text.rope-len-lines rope))
+        (text.rope-len-chars rope)
+        (text.rope-line->char rope hi)))))
 
 ;;@doc
 ;;
@@ -61,17 +57,17 @@
          [window (current-search-window rope)]
          [offset (car window)]
          [chars (string->list
-                  (text.rope->string (text.rope->slice rope offset (cadr window))))]
+                 (text.rope->string (text.rope->slice rope offset (cadr window))))]
          [same? (char-matcher ch1)])
     (define (walk rest i acc)
       (if (or (null? rest) (null? (cdr rest)))
         (reverse acc)
         (walk (cdr rest)
-              (+ i 1)
-              (if (same? (car rest) ch1)
-                (cons (cons (+ offset i) (cadr rest)) acc) acc))))
+          (+ i 1)
+          (if (same? (car rest) ch1)
+            (cons (cons (+ offset i) (cadr rest)) acc)
+            acc))))
     (walk chars 0 '())))
-
 
 ;;@doc
 ;;
@@ -89,7 +85,6 @@
 (define (find-matching-pair-positions pairs ch1 ch2)
   (let ([same? (char-matcher ch1)])
     (map car (filter (lambda (p) (same? (cdr p) ch2)) pairs))))
-
 
 ;;@doc
 ;;
@@ -110,6 +105,6 @@
       [(member (fold-case ch1 (cdr (car rest))) acc) (keys (cdr rest) acc)]
       [else (keys (cdr rest) (cons (fold-case ch1 (cdr (car rest))) acc))]))
   (map (lambda (key)
-         (map car
-              (filter (lambda (p) (equal? (fold-case ch1 (cdr p)) key)) pairs)))
-       (keys pairs '())))
+        (map car
+          (filter (lambda (p) (equal? (fold-case ch1 (cdr p)) key)) pairs)))
+    (keys pairs '())))
