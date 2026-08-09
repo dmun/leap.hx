@@ -5,8 +5,8 @@
 
 (define DEFAULT-HEIGHT 40)
 
-(provide find-view-pairs
-  find-matching-pair-positions
+(provide
+  find-view-pairs
   pairs->pair-groups)
 
 (define (upper? ch)
@@ -53,6 +53,7 @@
 ;; -> (list (position . char))
 ;;
 (define (find-view-pairs view-id ch1)
+  (log::debug! (current-search-window (editor->text (editor->doc-id view-id))))
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)]
          [offset (car window)]
@@ -71,23 +72,6 @@
 
 ;;@doc
 ;;
-;; Find pair positions whose second character matches ch2.
-;;
-;; ```scheme
-;; (find-matching-pair-positions pairs ch1 ch2)
-;; ```
-;;
-;; pairs : (list (position . char))
-;; ch1 : char
-;; ch2 : char
-;; -> (list position)
-;;
-(define (find-matching-pair-positions pairs ch1 ch2)
-  (let ([same? (char-matcher ch1)])
-    (map car (filter (lambda (p) (same? (cdr p) ch2)) pairs))))
-
-;;@doc
-;;
 ;; Group pair positions by their second character.
 ;;
 ;; ```scheme
@@ -98,11 +82,11 @@
 ;; ch1 : char
 ;; -> (list (list position))
 ;;
-(define (pairs->pair-groups pairs ch1)
+(define (pairs->pair-groups pairs)
   (define groups (hash))
   (for-each
     (lambda (pair)
-      (let* ([key (fold-case ch1 (cdr pair))]
+      (let* ([key (cdr pair)]
              [existing (if (hash-contains? groups key)
                         (hash-get groups key)
                         '())])

@@ -1,7 +1,8 @@
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
 (define CONCEALED-LABEL " ")
 
-(provide find-targets
+(provide
+  prepare-positions
   conceal-conflicts
   labelled)
 
@@ -11,13 +12,13 @@
     positions
     labels))
 
-(define (find-targets positions cursor direction)
-  (sort (filter (lambda (p)
+(define (prepare-positions pairs cursor direction)
+  (sort (filter (lambda (pos)
                  (cond
-                   [(equal? direction 'forward) (> p cursor)]
-                   [(equal? direction 'backward) (< p cursor)]
-                   [else (not (= p cursor))]))
-         positions)
+                   [(equal? direction 'forward) (> pos cursor)]
+                   [(equal? direction 'backward) (< pos cursor)]
+                   [else (not (= pos cursor))]))
+         (map car pairs))
     (lambda (a b) (< (abs (- a cursor)) (abs (- b cursor))))))
 
 (define (labelled targets)

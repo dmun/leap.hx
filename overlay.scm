@@ -8,5 +8,5 @@
 (define (clear-labels!)
   (set-jump-labels (editor-focus) '()))
 
-(define (set-labels! entries)
-  (set-jump-labels (editor-focus) entries))
+(define (set-labels! labels)
+  (set-jump-labels (editor-focus) labels))

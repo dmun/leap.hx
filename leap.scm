@@ -25,6 +25,9 @@
 
 ;;; Helpers
 
+(define (flatten lists)
+  (apply append lists))
+
 (define (index-of lst value)
   (define (walk rest i)
     (cond
@@ -76,41 +79,33 @@
         event-result/ignore-and-close))))
 
 (define (resolve-targets! targets)
-  ;; 0 targets > do nothing
-  ;; 1 target  > jump
-  ;; * targets > jump and label
-  (cond
-    [(null? targets)
-      (scrolloff-restore!)
-      (set-status! "leap: no match")]
-    [(null? (cdr targets))
-      (jump-to! (car targets))
-      (scrolloff-restore!)]
-    [else
-      (jump-to! (car targets))
-      (set-labels! (labelled targets))
-      (on-key-callback (make-label-handler (cdr targets)))]))
+  (let ([positions (map cadr targets)])
+    ;; 0 targets > do nothing
+    ;; 1 target  > jump
+    ;; * targets > jump and label
+    (log::debug! "resolving")
+    (cond
+      [(null? targets)
+        (scrolloff-restore!)
+        (set-status! "leap: no match")]
+      [(null? (cdr positions))
+        (jump-to! (car positions))
+        (scrolloff-restore!)]
+      [else
+        (jump-to! (car positions))
+        (set-labels! (map cdr targets))
+        (on-key-callback (make-label-handler (cdr positions)))])))
 
-(define (make-match-handler pairs ch1 origin direction)
-  (lambda (event2)
-    (clear-labels!)
-    (let ([ch2 (on-key-event-char event2)])
-      (if ch2
-        (resolve-targets!
-          (find-targets (find-matching-pair-positions pairs ch1 ch2)
-            origin
-            direction))
-        (scrolloff-restore!)))))
-
-(define (preview! pairs ch1 origin direction)
-  (let* ([pair-groups (pairs->pair-groups pairs ch1)]
-         [sub-targets (apply append
-                       (map (lambda (target)
-                             (labelled (find-targets target origin direction)))
-                         pair-groups))]
-         [starts (apply append pair-groups)])
-    (unless (null? sub-targets)
-      (set-labels! (conceal-conflicts sub-targets starts)))))
+(define (pairs->targets pairs cursor direction)
+  (log::debug! "bruh")
+  (let ([chars (map cadr pairs)]
+        [sorted-positions (prepare-positions pairs cursor direction)])
+    (map
+      (lambda (char position label)
+        (list char position label))
+      chars
+      sorted-positions
+      LABELS)))
 
 ;;@doc
 ;;
@@ -127,14 +122,26 @@
   (scrolloff-off!)
   (on-key-callback
     (lambda (event1)
-      (let ([ch1 (on-key-event-char event1)])
-        (if (not ch1)
+      (let ([char1 (on-key-event-char event1)])
+        (if (not char1)
           (scrolloff-restore!)
-          (let* ([pairs (find-view-pairs (editor-focus) ch1)]
-                 [cursor (range->from (primary-range))])
-            (preview! pairs ch1 cursor direction)
+          (let* ([cursor (range->from (primary-range))]
+                 [pairs (find-view-pairs (editor-focus) char1)]
+                 [targets (pairs->targets pairs cursor direction)])
+            ; (preview! targets cursor direction)
+            (log::debug pairs)
+            (set-labels! (map cdr targets))
             (on-key-callback
-              (make-match-handler pairs ch1 cursor direction))))))))
+              (lambda (event2)
+                (clear-labels!)
+                (let* ([char2 (on-key-event-char event2)])
+                  (if char2
+                    (resolve-targets!
+                      (filter
+                        (lambda (target)
+                          (char=? char2 (car target)))
+                        targets))
+                    (scrolloff-restore!)))))))))))
 
 (define (bare-cursor?)
   (> 3 (string-length (current-highlighted-text!))))
