@@ -67,21 +67,20 @@
 ;;; Flow
 
 (define (make-label-handler targets) 
-  (lambda (_ event)
-    (if (not (key-event? event))
-      event-result/ignore
-      (let* ([char (key-event-char event)]
-             [index (and char (index-of LABELS char))]
-             [valid? (and index (< index (length targets)))])
-        (when valid?
-          (jump-to! (list-ref targets index)))
-        (scrolloff-restore!)
-        (if valid?
-          event-result/close
-          event-result/ignore-and-close)))))
+  (lambda (event)
+    (pop-labels!)
+    (let* ([char (on-key-event-char event)]
+           [index (and char (index-of LABELS char))]
+           [valid? (and index (< index (length targets)))])
+      (when valid?
+        (jump-to! (list-ref targets index)))
+      (scrolloff-restore!)
+      (if valid?
+        event-result/close
+        event-result/ignore-and-close))))
 
 
-(define (resolve-candidates! candidates rope) 
+(define (resolve-candidates! candidates)
   ;; 0 condidates > do nothing
   ;; 1 candidate  > jump
   ;; * candidates > jump and label
@@ -94,12 +93,11 @@
      (scrolloff-restore!)]
     [else
      (jump-to! (car candidates)) 
-     (push-labels! (labelled candidates)
-                   rope
-                   (make-label-handler (cdr candidates)))])) 
+     (push-labels! (labelled candidates))
+     (on-key-callback (make-label-handler (cdr candidates)))]))
 
 
-(define (make-match-handler pairs c1 origin direction rope) 
+(define (make-match-handler pairs c1 origin direction) 
   (lambda (event2)
     (pop-labels!)
     (let ([c2 (on-key-event-char event2)])
@@ -107,21 +105,18 @@
           (resolve-candidates!
            (find-candidates (find-matching-pair-positions pairs c1 c2)
                             origin
-                            direction)
-           rope)
+                            direction))
           (scrolloff-restore!)))))
 
 
-(define (preview! groups origin direction rope)
+(define (preview! groups origin direction)
   (let ([entries (apply append
                         (map (lambda (g)
                                (labelled (find-candidates g origin direction)))
                              groups))]
         [starts (apply append groups)])
     (unless (null? entries)
-      (push-labels! (conceal-conflicts entries starts)
-                    rope
-                    (lambda _ event-result/ignore)))))
+      (push-labels! (conceal-conflicts entries starts)))))
 
 
 ;;@doc
@@ -145,9 +140,9 @@
           (let* ([rope (editor->text (editor->doc-id (editor-focus)))]
                  [pairs (find-window-pairs rope c1)]
                  [origin (range->from (primary-range))])
-            (preview! (group-pair-positions pairs c1) origin direction rope)
+            (preview! (group-pair-positions pairs c1) origin direction)
             (on-key-callback
-              (make-match-handler pairs c1 origin direction rope))))))))
+              (make-match-handler pairs c1 origin direction))))))))
 
 
 (define (bare-cursor?)
