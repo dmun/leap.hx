@@ -99,12 +99,15 @@
 ;; -> (list (list position))
 ;;
 (define (pairs->pair-groups pairs ch1)
-  (define (keys rest acc)
-    (cond
-      [(null? rest) (reverse acc)]
-      [(member (fold-case ch1 (cdr (car rest))) acc) (keys (cdr rest) acc)]
-      [else (keys (cdr rest) (cons (fold-case ch1 (cdr (car rest))) acc))]))
-  (map (lambda (key)
-        (map car
-          (filter (lambda (p) (equal? (fold-case ch1 (cdr p)) key)) pairs)))
-    (keys pairs '())))
+  (define groups (hash))
+  (for-each
+    (lambda (pair)
+      (let* ([key (fold-case ch1 (cdr pair))]
+             [existing (if (hash-contains? groups key)
+                        (hash-get groups key)
+                        '())])
+        (set! groups
+          (hash-insert groups key
+            (cons pair existing)))))
+    pairs)
+  groups)
