@@ -9,4 +9,11 @@
   (set-jump-labels (editor-focus) '()))
 
 (define (set-labels! labels)
-  (set-jump-labels (editor-focus) labels))
+  (set-jump-labels
+    (editor-focus)
+    (map
+      (lambda (label)
+        (list (+ 2 (car label)) (string (cadr label))))
+      (filter (lambda (l)
+               (cadr l))
+        labels))))

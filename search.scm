@@ -1,7 +1,7 @@
 (require "helix/editor.scm")
 (require "helix/static.scm")
 (require "helix/components.scm")
-(require-builtin helix/core/text as text.)
+(require-builtin helix/core/text)
 
 (define DEFAULT-HEIGHT 40)
 
@@ -35,10 +35,32 @@
          [line (get-current-line-number)]
          [lo (max 0 (- line height))]
          [hi (+ line height 1)])
-    (list (text.rope-line->char rope lo)
-      (if (>= hi (text.rope-len-lines rope))
-        (text.rope-len-chars rope)
-        (text.rope-line->char rope hi)))))
+    (list (rope-line->char rope lo)
+      (if (>= hi (rope-len-lines rope))
+        (rope-len-chars rope)
+        (rope-line->char rope hi)))))
+
+(define (positions->pairs positions window-rope window-start)
+  (cond
+    [(null? positions) '()]
+    [else
+      (let* ([start (car positions)]
+             [end (cadr positions)]
+             [position (+ window-start start)]
+             [second-char
+               (rope-char-ref window-rope (- end 1))])
+        (cons
+          (list position second-char)
+          (positions->pairs
+            (cddr positions)
+            window-rope
+            window-start)))]))
+
+(define (positions->ranges lst)
+  (let loop ([xs lst] [acc '()])
+    (if (null? xs)
+      (reverse acc)
+      (loop (cddr xs) (cons (range (car xs) (cadr xs)) acc)))))
 
 ;;@doc
 ;;
@@ -53,22 +75,18 @@
 ;; -> (list (position . char))
 ;;
 (define (find-view-pairs view-id ch1)
-  (log::debug! (current-search-window (editor->text (editor->doc-id view-id))))
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)]
-         [offset (car window)]
-         [chars (string->list
-                 (text.rope->string (text.rope->slice rope offset (cadr window))))]
-         [same? (char-matcher ch1)])
-    (define (walk rest i acc)
-      (if (or (null? rest) (null? (cdr rest)))
-        (reverse acc)
-        (walk (cdr rest)
-          (+ i 1)
-          (if (same? (car rest) ch1)
-            (cons (cons (+ offset i) (cadr rest)) acc)
-            acc))))
-    (walk chars 0 '())))
+         [window-start (car window)]
+         [window-rope (rope->slice rope window-start (cadr window))]
+         [positions (rope-regex-positions (string ch1 #\.) window-rope)]
+         [ranges (positions->ranges positions)])
+    (map
+      (lambda (range)
+        (let ([doc-position (+ window-start (range->from range))]
+              [char2 (rope-char-ref window-rope (- (range->to range) 1))])
+          (cons doc-position char2)))
+      ranges)))
 
 ;;@doc
 ;;

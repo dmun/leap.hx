@@ -2,7 +2,7 @@
 (define CONCEALED-LABEL " ")
 
 (provide
-  prepare-positions
+  prepare-pairs
   conceal-conflicts
   labelled)
 
@@ -12,14 +12,16 @@
     positions
     labels))
 
-(define (prepare-positions pairs cursor direction)
-  (sort (filter (lambda (pos)
-                 (cond
-                   [(equal? direction 'forward) (> pos cursor)]
-                   [(equal? direction 'backward) (< pos cursor)]
-                   [else (not (= pos cursor))]))
-         (map car pairs))
-    (lambda (a b) (< (abs (- a cursor)) (abs (- b cursor))))))
+;; sorts and filters pairs based on cursor and direction
+(define (prepare-pairs pairs cursor direction)
+  (sort (filter (lambda (pair)
+                 (let ([pos (car pair)])
+                   (cond
+                     [(equal? direction 'forward) (> pos cursor)]
+                     [(equal? direction 'backward) (< pos cursor)]
+                     [else (not (= pos cursor))])))
+         pairs)
+    (lambda (a b) (< (abs (- (car a) cursor)) (abs (- (car b) cursor))))))
 
 (define (labelled targets)
   (if (null? targets)

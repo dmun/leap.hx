@@ -79,6 +79,7 @@
         event-result/ignore-and-close))))
 
 (define (resolve-targets! targets)
+  (log::debug! targets)
   (let ([positions (map cadr targets)])
     ;; 0 targets > do nothing
     ;; 1 target  > jump
@@ -97,15 +98,18 @@
         (on-key-callback (make-label-handler (cdr positions)))])))
 
 (define (pairs->targets pairs cursor direction)
-  (log::debug! "bruh")
-  (let ([chars (map cadr pairs)]
-        [sorted-positions (prepare-positions pairs cursor direction)])
-    (map
-      (lambda (char position label)
-        (list char position label))
-      chars
-      sorted-positions
-      LABELS)))
+  (let ([pair-groups (pairs->pair-groups pairs)])
+    (flatten
+      (map (lambda (char)
+            (map (lambda (pair label)
+                  (list char (car pair) label))
+              (prepare-pairs (hash-get pair-groups char) cursor direction)
+              (cons #f LABELS)))
+        (hash-keys->list pair-groups)))))
+
+(define (dbg tag x)
+  (log::info! (to-string "[leap]" tag x))
+  x)
 
 ;;@doc
 ;;
@@ -125,11 +129,10 @@
       (let ([char1 (on-key-event-char event1)])
         (if (not char1)
           (scrolloff-restore!)
-          (let* ([cursor (range->from (primary-range))]
-                 [pairs (find-view-pairs (editor-focus) char1)]
-                 [targets (pairs->targets pairs cursor direction)])
-            ; (preview! targets cursor direction)
-            (log::debug pairs)
+          (let* ([pairs (find-view-pairs (editor-focus) char1)]
+                 [targets (pairs->targets pairs (cursor-position) direction)])
+            (dbg "targets:" targets)
+            (dbg "labels:" (map cdr targets))
             (set-labels! (map cdr targets))
             (on-key-callback
               (lambda (event2)
