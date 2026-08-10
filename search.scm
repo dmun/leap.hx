@@ -9,14 +9,14 @@
   find-view-pairs
   pairs->pair-groups)
 
-(define (upper? ch)
-  (not (char=? ch (char-downcase ch))))
+(define (upper? char)
+  (not (char=? char (char-downcase char))))
 
-(define (char-matcher ch1)
-  (if (upper? ch1) char=? char-ci=?))
+(define (char-matcher char1)
+  (if (upper? char1) char=? char-ci=?))
 
-(define (fold-case ch1 ch2)
-  (if (upper? ch1) ch2 (char-downcase ch2)))
+(define (fold-case char1 char2)
+  (if (upper? char1) char2 (char-downcase char2)))
 
 ;;@doc
 ;;
@@ -62,24 +62,34 @@
       (reverse acc)
       (loop (cddr xs) (cons (range (car xs) (cadr xs)) acc)))))
 
+(define (ci-search? char1)
+  (and
+    (get-config-option-value "search.smart-case")
+    (not (upper? char1))))
+
+(define (pair-pattern char1)
+  (if (ci-search? char1)
+    (string-append "(?i)" (string char1 #\.))
+    (string-append (string char1 #\.))))
+
 ;;@doc
 ;;
 ;; Find character pairs in the current search window.
 ;;
 ;; ```scheme
-;; (find-view-pairs rope ch1)
+;; (find-view-pairs rope char1)
 ;; ```
 ;;
 ;; rope : Rope
-;; ch1 : char
+;; char1 : char
 ;; -> (list (position . char))
 ;;
-(define (find-view-pairs view-id ch1)
+(define (find-view-pairs view-id char1)
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)]
          [window-start (car window)]
          [window-rope (rope->slice rope window-start (cadr window))]
-         [positions (rope-regex-positions (string ch1 #\.) window-rope)]
+         [positions (rope-regex-positions (pair-pattern char1) window-rope)]
          [ranges (positions->ranges positions)])
     (map
       (lambda (range)
@@ -93,11 +103,11 @@
 ;; Group pair positions by their second character.
 ;;
 ;; ```scheme
-;; (pairs->pair-groups pairs ch1)
+;; (pairs->pair-groups pairs char1)
 ;; ```
 ;;
 ;; pairs : (list (position . char))
-;; ch1 : char
+;; char1 : char
 ;; -> (list (list position))
 ;;
 (define (pairs->pair-groups pairs)
