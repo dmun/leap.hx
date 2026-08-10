@@ -1,8 +1,11 @@
+(require "helix/static.scm")
+(require "target.scm")
+
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
 (define CONCEALED-LABEL " ")
 
 (provide
-  prepare-pairs
+  prepare-targets
   conceal-conflicts
   labelled)
 
@@ -11,6 +14,21 @@
         (list position (list->string (list label))))
     positions
     labels))
+
+;; sorts and filters targets based on cursor and direction
+(define (prepare-targets targets cursor direction)
+  (sort (filter (lambda (target)
+                 (let ([pos (target-start target)])
+                   (log::debug! target)
+                   (cond
+                     [(equal? direction 'forward) (> pos cursor)]
+                     [(equal? direction 'backward) (< pos cursor)]
+                     [else (not (= pos cursor))])))
+         targets)
+    (lambda (a b)
+      (let ([p1 (target-start a)]
+            [p2 (target-start b)])
+        (< (abs (- p1 cursor)) (abs (- p2 cursor)))))))
 
 ;; sorts and filters pairs based on cursor and direction
 (define (prepare-pairs pairs cursor direction)

@@ -8,12 +8,12 @@
 (define (clear-labels!)
   (set-jump-labels (editor-focus) '()))
 
-(define (set-labels! view-id labels)
+(define (set-labels! view-id targets)
   (set-jump-labels
     view-id
     (map
-      (lambda (label)
-        (list (+ 2 (car label)) (string (cadr label))))
+      (lambda (t)
+        (list (+ 2 (car t)) (string (cdr t))))
       (filter (lambda (l)
-               (cadr l))
-        labels))))
+               (cdr l))
+        targets))))

@@ -4,10 +4,12 @@
 (require "helix/configuration.scm")
 (require-builtin helix/core/text)
 
+(require "target.scm")
+
 (define DEFAULT-HEIGHT 40)
 
 (provide
-  find-view-pairs
+  find-view-targets
   pairs->pair-groups)
 
 (define (upper? char)
@@ -19,17 +21,6 @@
 (define (fold-case char1 char2)
   (if (upper? char1) char2 (char-downcase char2)))
 
-;;@doc
-;;
-;; Return the character bounds of the current search window.
-;;
-;; ```scheme
-;; (current-search-window rope)
-;; ```
-;;
-;; rope : Rope
-;; -> (list start end)
-;;
 (define (current-search-window rope)
   (let* ([area (editor-focused-buffer-area)]
          [height (if area (area-height area) DEFAULT-HEIGHT)]
@@ -73,44 +64,32 @@
     (string-append "(?i)" (string char1 #\.))
     (string-append (string char1 #\.))))
 
-;;@doc
-;;
-;; Find character pairs in the current search window.
-;;
-;; ```scheme
-;; (find-view-pairs rope char1)
-;; ```
-;;
-;; rope : Rope
-;; char1 : char
-;; -> (list (position . char))
-;;
-(define (find-view-pairs view-id char1)
+;; -> (list (list target) (hash char2 (list target)))
+(define (find-view-targets view-id char1)
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)]
-         [window-start (car window)]
-         [window-rope (rope->slice rope window-start (cadr window))]
-         [positions (rope-regex-positions (pair-pattern char1) window-rope)]
+         [window-rope (rope->slice rope (car window) (cadr window))]
+         [positions
+           (map (lambda (pos)
+                 (+ pos (car window)))
+             (rope-regex-positions
+               (pair-pattern char1)
+               window-rope))]
          [ranges (positions->ranges positions)])
-    (map
-      (lambda (range)
-        (let ([doc-position (+ window-start (range->from range))]
-              [char2 (rope-char-ref window-rope (- (range->to range) 1))])
-          (cons doc-position char2)))
-      ranges)))
+    (let loop ([remaining (reverse ranges)] [targets '()] [sublists (hash)])
+      (if (null? remaining)
+        (list targets sublists)
+        (let* ([range (car remaining)]
+               [char2 (rope-char-ref rope (+ (range->from range) 1))]
+               [key (fold-case char1 char2)]
+               [t (target view-id (cons char1 char2) range #f)]
+               [existing (if (hash-contains? sublists key)
+                           (hash-get sublists key)
+                           '())])
+          (loop (cdr remaining)
+            (cons t targets)
+            (hash-insert sublists key (cons t existing))))))))
 
-;;@doc
-;;
-;; Group pair positions by their second character.
-;;
-;; ```scheme
-;; (pairs->pair-groups pairs char1)
-;; ```
-;;
-;; pairs : (list (position . char))
-;; char1 : char
-;; -> (list (list position))
-;;
 (define (pairs->pair-groups pairs)
   (define groups (hash))
   (for-each

@@ -9,6 +9,8 @@
 (require "labels.scm")
 (require "overlay.scm")
 
+(require "target.scm")
+
 (provide
   leap
   leap-forward
@@ -79,34 +81,60 @@
 
 (define (resolve-targets! targets)
   (log::debug! targets)
-  (let ([positions (map cadr targets)])
+  (let ([positions (map target-start targets)]
+        [labels (map target-label targets)])
     ;; 0 targets > do nothing
     ;; 1 target  > jump
     ;; * targets > jump and label
     (log::debug! "resolving")
     (cond
-      [(null? targets)
+      [(null? positions)
         (scrolloff-restore!)
-        (set-status! "leap: no match")]
+        (set-status! "leap: no match")
+        ;; No label handler will receive this key, so let Helix handle it.
+        event-result/ignore-and-close]
       [(null? (cdr positions))
         (save_selection)
         (jump-to! (car positions))
-        (scrolloff-restore!)]
+        (scrolloff-restore!)
+        ;; The matching key has done its Leap work; also pass it through.
+        event-result/ignore-and-close]
       [else
         (save_selection)
         (jump-to! (car positions))
-        (set-labels! (editor-focus) (map cdr targets))
-        (on-key-callback (make-label-handler (cdr positions)))])))
+        (set-labels! (editor-focus)
+          (map cons positions labels))
+        (on-key-callback (make-label-handler (cdr positions)))
+        event-result/close])))
 
 (define (pairs->targets pairs cursor direction)
   (let ([pair-groups (pairs->pair-groups pairs)])
     (flatten
       (map (lambda (char)
             (map (lambda (pair label)
-                  (list char (car pair) label))
-              (prepare-pairs (hash-get pair-groups char) cursor direction)
+                  (target))
+              (prepare-targets (hash-get pair-groups char) cursor direction)
               (cons #f LABELS)))
         (hash-keys->list pair-groups)))))
+
+(define (prepare-target-groups target-groups cursor direction)
+  (fold
+    (lambda (char2 result)
+      (hash-insert
+        result
+        (car char2)
+        (prepare-targets (cdr char2) cursor direction)))
+    (hash)
+    (hash->list target-groups)))
+
+(define (assign-target-labels! sublists)
+  (for-each
+    (lambda (targets)
+      (for-each (lambda (x)
+                 ; (log::debug! x)
+                 (set-target-label! (car x) (cdr x)))
+        (map cons targets (cons #f LABELS))))
+    (hash-values->list sublists)))
 
 ;;@doc
 ;;
@@ -126,19 +154,27 @@
       (let ([char1 (on-key-event-char event1)])
         (if (not char1)
           (scrolloff-restore!)
-          (let* ([pairs (find-view-pairs (editor-focus) char1)]
-                 [targets (pairs->targets pairs (cursor-position) direction)])
-            (set-labels! (editor-focus) (map cdr targets))
+          (let* ([target-collection (find-view-targets (editor-focus) char1)]
+                 [targets (prepare-targets (car target-collection) (cursor-position) direction)]
+                 [sublists (cadr target-collection)])
+            ; (log::debug! (hash-values->list sublists))
+            ; (log::debug! (hash-keys->list sublists))
+            (assign-target-labels! sublists)
+            (log::debug! "BRUHBURHHu")
+            (set-labels!
+              (editor-focus)
+              (map (lambda (target)
+                    (cons
+                      (target-start target)
+                      (target-label target)))
+                targets))
             (on-key-callback
               (lambda (event2)
                 (clear-labels!)
                 (let* ([char2 (on-key-event-char event2)])
                   (if char2
                     (resolve-targets!
-                      (filter
-                        (lambda (target)
-                          (char=? char2 (car target)))
-                        targets))
+                      (hash-get sublists char2))
                     (scrolloff-restore!)))))))))))
 
 (define (bare-cursor?)
