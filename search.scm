@@ -1,6 +1,7 @@
 (require "helix/editor.scm")
 (require "helix/static.scm")
 (require "helix/components.scm")
+(require "helix/configuration.scm")
 (require-builtin helix/core/text)
 
 (define DEFAULT-HEIGHT 40)

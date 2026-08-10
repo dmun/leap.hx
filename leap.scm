@@ -56,7 +56,6 @@
 ;;; Jump
 
 (define (jump-to! target)
-  (save_selection)
   (set-current-selection-object!
     (range->selection (range target (+ target 1))))
   (when JUMP-SELECT
@@ -90,11 +89,13 @@
         (scrolloff-restore!)
         (set-status! "leap: no match")]
       [(null? (cdr positions))
+        (save_selection)
         (jump-to! (car positions))
         (scrolloff-restore!)]
       [else
+        (save_selection)
         (jump-to! (car positions))
-        (set-labels! (map cdr targets))
+        (set-labels! (editor-focus) (map cdr targets))
         (on-key-callback (make-label-handler (cdr positions)))])))
 
 (define (pairs->targets pairs cursor direction)
@@ -106,10 +107,6 @@
               (prepare-pairs (hash-get pair-groups char) cursor direction)
               (cons #f LABELS)))
         (hash-keys->list pair-groups)))))
-
-(define (dbg tag x)
-  (log::info! (to-string "[leap]" tag x))
-  x)
 
 ;;@doc
 ;;
@@ -131,9 +128,7 @@
           (scrolloff-restore!)
           (let* ([pairs (find-view-pairs (editor-focus) char1)]
                  [targets (pairs->targets pairs (cursor-position) direction)])
-            (dbg "targets:" targets)
-            (dbg "labels:" (map cdr targets))
-            (set-labels! (map cdr targets))
+            (set-labels! (editor-focus) (map cdr targets))
             (on-key-callback
               (lambda (event2)
                 (clear-labels!)
