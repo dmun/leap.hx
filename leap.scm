@@ -86,7 +86,7 @@
 (define (leap-component targets)
   (new-component! "leap"
     targets
-    (lambda (state rect frame) void)
+    (lambda _ void)
     (hash "handle_event"
       (lambda (state event)
         (if (key-event? event)
@@ -181,10 +181,10 @@
             (on-key-callback
               (lambda (event2)
                 (clear-labels!)
-                (let* ([char2 (on-key-event-char event2)])
-                  (if char2
-                    (resolve-targets!
-                      (hash-get sublists char2))
+                (let* ([char2 (on-key-event-char event2)]
+                       [targets (hash-try-get sublists char2)])
+                  (if targets
+                    (resolve-targets! targets)
                     (scrolloff-restore!)))))))))))
 
 (define (bare-cursor?)
