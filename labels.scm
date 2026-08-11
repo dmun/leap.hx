@@ -17,18 +17,18 @@
 
 ;; sorts and filters targets based on cursor and direction
 (define (prepare-targets targets cursor direction)
-  (sort (filter (lambda (target)
-                 (let ([pos (target-start target)])
-                   (log::debug! target)
-                   (cond
-                     [(equal? direction 'forward) (> pos cursor)]
-                     [(equal? direction 'backward) (< pos cursor)]
-                     [else (not (= pos cursor))])))
-         targets)
-    (lambda (a b)
-      (let ([p1 (target-start a)]
-            [p2 (target-start b)])
-        (< (abs (- p1 cursor)) (abs (- p2 cursor)))))))
+  (define (distance target)
+    (abs (- (target-start target) cursor)))
+  (define (wanted? pos)
+    (cond
+      [(equal? direction 'forward) (> pos cursor)]
+      [(equal? direction 'backward) (< pos cursor)]
+      [else (not (= pos cursor))]))
+  (sort
+    (transduce targets
+      (filtering (lambda (target) (wanted? (target-start target))))
+      (into-list))
+    (lambda (a b) (< (distance a) (distance b)))))
 
 ;; sorts and filters pairs based on cursor and direction
 (define (prepare-pairs pairs cursor direction)

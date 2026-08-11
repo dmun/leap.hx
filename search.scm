@@ -32,22 +32,6 @@
         (rope-len-chars rope)
         (rope-line->char rope hi)))))
 
-(define (positions->pairs positions window-rope window-start)
-  (cond
-    [(null? positions) '()]
-    [else
-      (let* ([start (car positions)]
-             [end (cadr positions)]
-             [position (+ window-start start)]
-             [second-char
-               (rope-char-ref window-rope (- end 1))])
-        (cons
-          (list position second-char)
-          (positions->pairs
-            (cddr positions)
-            window-rope
-            window-start)))]))
-
 (define (positions->ranges lst)
   (let loop ([xs lst] [acc '()])
     (if (null? xs)
@@ -64,42 +48,55 @@
     (string-append "(?i)" (string char1 #\.))
     (string-append (string char1 #\.))))
 
+;; all ranges in window
+(define (match-ranges rope char1)
+  (let* ([window (current-search-window rope)]
+         [window-start (car window)]
+         [window-rope (rope->slice rope window-start (cadr window))])
+    (positions->ranges
+      (map (lambda (pos) (+ pos window-start))
+        (rope-regex-positions (pair-pattern char1) window-rope)))))
+
+(define (hash-push groups key value)
+  (hash-insert groups key
+    (cons value
+      (if (hash-contains? groups key) (hash-get groups key) '()))))
+
+(define (group-by-char2 targets char1)
+  (foldr
+    (lambda (t groups)
+      (hash-push groups (fold-case char1 (cdr (target-chars t))) t))
+    (hash)
+    targets))
+
+;; sorts and filters targets based on cursor and direction
+(define (prepare-targets targets cursor direction)
+  (define (distance target)
+    (abs (- (target-start target) cursor)))
+  (define (wanted? pos)
+    (cond
+      [(equal? direction 'forward) (> pos cursor)]
+      [(equal? direction 'backward) (< pos cursor)]
+      [else (not (= pos cursor))]))
+  (sort
+    (transduce targets
+      (filtering (lambda (target) (wanted? (target-start target))))
+      (into-list))
+    (lambda (a b) (< (distance a) (distance b)))))
+
 ;; -> (list (list target) (hash char2 (list target)))
-(define (find-view-targets view-id char1)
-  (let* ([rope (editor->text (editor->doc-id view-id))]
-         [window (current-search-window rope)]
-         [window-rope (rope->slice rope (car window) (cadr window))]
-         [positions
-           (map (lambda (pos)
-                 (+ pos (car window)))
-             (rope-regex-positions
-               (pair-pattern char1)
-               window-rope))]
-         [ranges (positions->ranges positions)])
-    (let loop ([remaining (reverse ranges)] [targets '()] [sublists (hash)])
-      (if (null? remaining)
-        (list targets sublists)
-        (let* ([range (car remaining)]
-               [char2 (rope-char-ref rope (+ (range->from range) 1))]
-               [key (fold-case char1 char2)]
-               [t (target view-id (cons char1 char2) range #f)]
-               [existing (if (hash-contains? sublists key)
-                           (hash-get sublists key)
-                           '())])
-          (loop (cdr remaining)
-            (cons t targets)
-            (hash-insert sublists key (cons t existing))))))))
+(define (find-view-targets view-id char1 cursor direction)
+  (define rope (editor->text (editor->doc-id view-id)))
+  (define (range->target range)
+    (let ([char2 (rope-char-ref rope (+ (range->from range) 1))])
+      (target view-id (cons char1 char2) range #f)))
+  (define targets (prepare-targets
+                   (map range->target (match-ranges rope char1))
+                   cursor
+                   direction))
+  (cons targets (group-by-char2 targets char1)))
 
 (define (pairs->pair-groups pairs)
-  (define groups (hash))
-  (for-each
-    (lambda (pair)
-      (let* ([key (cdr pair)]
-             [existing (if (hash-contains? groups key)
-                        (hash-get groups key)
-                        '())])
-        (set! groups
-          (hash-insert groups key
-            (cons pair existing)))))
-    pairs)
-  groups)
+  (foldl (lambda (pair groups) (hash-push groups (cdr pair) pair))
+    (hash)
+    pairs))

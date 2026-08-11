@@ -8,6 +8,7 @@
 (require "search.scm")
 (require "labels.scm")
 (require "overlay.scm")
+(require "debug.scm")
 
 (require "target.scm")
 
@@ -154,13 +155,10 @@
       (let ([char1 (on-key-event-char event1)])
         (if (not char1)
           (scrolloff-restore!)
-          (let* ([target-collection (find-view-targets (editor-focus) char1)]
-                 [targets (prepare-targets (car target-collection) (cursor-position) direction)]
-                 [sublists (cadr target-collection)])
-            ; (log::debug! (hash-values->list sublists))
-            ; (log::debug! (hash-keys->list sublists))
+          (let* ([target-collection (find-view-targets (editor-focus) char1 (cursor-position) direction)]
+                 [targets (car target-collection)]
+                 [sublists (cdr target-collection)])
             (assign-target-labels! sublists)
-            (log::debug! "BRUHBURHHu")
             (set-labels!
               (editor-focus)
               (map (lambda (target)
