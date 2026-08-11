@@ -80,8 +80,25 @@
         event-result/close
         event-result/ignore-and-close))))
 
+(define (find-target targets label)
+  (findf (lambda (t) (eqv? (target-label t) label)) targets))
+
+(define (leap-component targets)
+  (new-component! "leap"
+    targets
+    (lambda (state rect frame) void)
+    (hash "handle_event"
+      (lambda (state event)
+        (if (key-event? event)
+          (let* ([label (key-event-char event)]
+                 [target (and label (find-target state label))])
+            (clear-labels!)
+            (when target (jump-to! (target-start target)))
+            (scrolloff-restore!)
+            (if target event-result/close event-result/ignore-and-close))
+          event-result/ignore)))))
+
 (define (resolve-targets! targets)
-  (log::debug! targets)
   (let ([positions (map target-start targets)]
         [labels (map target-label targets)])
     ;; 0 targets > do nothing
@@ -91,22 +108,17 @@
     (cond
       [(null? positions)
         (scrolloff-restore!)
-        (set-status! "leap: no match")
-        ;; No label handler will receive this key, so let Helix handle it.
-        event-result/ignore-and-close]
+        (set-status! "leap: no match")]
       [(null? (cdr positions))
         (save_selection)
         (jump-to! (car positions))
-        (scrolloff-restore!)
-        ;; The matching key has done its Leap work; also pass it through.
-        event-result/ignore-and-close]
+        (scrolloff-restore!)]
       [else
         (save_selection)
         (jump-to! (car positions))
         (set-labels! (editor-focus)
           (map cons positions labels))
-        (on-key-callback (make-label-handler (cdr positions)))
-        event-result/close])))
+        (push-component! (leap-component targets))])))
 
 (define (pairs->targets pairs cursor direction)
   (let ([pair-groups (pairs->pair-groups pairs)])
