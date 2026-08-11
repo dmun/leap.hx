@@ -43,10 +43,16 @@
     (get-config-option-value "search.smart-case")
     (not (upper? char1))))
 
+(define (escape-regex char)
+  (let ([chars (string->list "\\.+*?()|[]{}^$#&-~")])
+    (if (member char chars)
+      (string #\\ char)
+      (string char))))
+
 (define (pair-pattern char1)
   (if (ci-search? char1)
-    (string-append "(?i)" (string char1 #\.))
-    (string-append (string char1 #\.))))
+    (string-append "(?i)" (escape-regex char1) ".")
+    (string-append (escape-regex char1) ".")))
 
 ;; all ranges in window
 (define (match-ranges rope char1)
