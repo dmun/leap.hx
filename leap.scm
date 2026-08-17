@@ -58,27 +58,14 @@
 
 ;;; Jump
 
-(define (jump-to! target)
+(define (jump-to! _range)
   (set-current-selection-object!
-    (range->selection (range target (+ target 1))))
-  (when JUMP-SELECT
-    (move_next_word_end)
-    (flip_selections)))
+    (if JUMP-SELECT
+      (range->selection _range)
+      (range->selection (range (range->from _range) (+ 1 (range->from _range))))))
+  (flip_selections))
 
 ;;; Flow
-
-(define (make-label-handler targets)
-  (lambda (event)
-    (clear-labels!)
-    (let* ([char (on-key-event-char event)]
-           [index (and char (index-of LABELS char))]
-           [valid? (and index (< index (length targets)))])
-      (when valid?
-        (jump-to! (list-ref targets index)))
-      (scrolloff-restore!)
-      (if valid?
-        event-result/close
-        event-result/ignore-and-close))))
 
 (define (find-target targets label)
   (findf (lambda (t) (eqv? (target-label t) label)) targets))
@@ -93,29 +80,30 @@
           (let* ([label (key-event-char event)]
                  [target (and label (find-target state label))])
             (clear-labels!)
-            (when target (jump-to! (target-start target)))
+            (when target (jump-to! (target-range target)))
             (scrolloff-restore!)
             (if target event-result/close event-result/ignore-and-close))
           event-result/ignore)))))
 
 (define (resolve-targets! targets)
-  (let ([positions (map target-start targets)]
+  (let ([ranges (map target-range targets)]
+        [positions (map target-start targets)]
         [labels (map target-label targets)])
     ;; 0 targets > do nothing
     ;; 1 target  > jump
     ;; * targets > jump and label
     (log::debug! "resolving")
     (cond
-      [(null? positions)
+      [(null? ranges)
         (scrolloff-restore!)
         (set-status! "leap: no match")]
-      [(null? (cdr positions))
+      [(null? (cdr ranges))
         (save_selection)
-        (jump-to! (car positions))
+        (jump-to! (car ranges))
         (scrolloff-restore!)]
       [else
         (save_selection)
-        (jump-to! (car positions))
+        (jump-to! (car ranges))
         (set-labels! (editor-focus)
           (map cons positions labels))
         (push-component! (leap-component targets))])))

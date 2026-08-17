@@ -50,9 +50,10 @@
       (string char))))
 
 (define (pair-pattern char1)
-  (if (ci-search? char1)
-    (string-append "(?i)" (escape-regex char1) ".")
-    (string-append (escape-regex char1) ".")))
+  (define pattern (if (ci-search? char1)
+                   (string-append "(?i)" (escape-regex char1) ".")
+                   (string-append (escape-regex char1) ".")))
+  (string-append "\\b" pattern "\\w*"))
 
 ;; all ranges in window
 (define (match-ranges rope char1)
