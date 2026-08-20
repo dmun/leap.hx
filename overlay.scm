@@ -13,7 +13,7 @@
     view-id
     (map
       (lambda (t)
-        (list (+ 2 (car t)) (string (cdr t))))
+        (list (car t) (string (cdr t))))
       (filter (lambda (l)
                (cdr l))
         targets))))

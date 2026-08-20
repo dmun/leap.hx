@@ -26,22 +26,6 @@
 (define JUMP-SELECT #t)
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
 
-;;; Helpers
-
-(define (flatten lists)
-  (apply append lists))
-
-(define (index-of lst value)
-  (define (walk rest i)
-    (cond
-      [(null? rest) #f]
-      [(equal? (car rest) value) i]
-      [else (walk (cdr rest) (+ i 1))]))
-  (walk lst 0))
-
-(define (primary-range)
-  (selection->primary-range (current-selection-object)))
-
 ;;; Scrolloff
 
 (define SAVED-SCROLLOFF (box #f))
@@ -95,38 +79,18 @@
     (log::debug! "resolving")
     (cond
       [(null? ranges)
-        (scrolloff-restore!)
-        (set-status! "leap: no match")]
+       (scrolloff-restore!)
+       (set-status! "leap: no match")]
       [(null? (cdr ranges))
-        (save_selection)
-        (jump-to! (car ranges))
-        (scrolloff-restore!)]
+       (save_selection)
+       (jump-to! (car ranges))
+       (scrolloff-restore!)]
       [else
         (save_selection)
         (jump-to! (car ranges))
         (set-labels! (editor-focus)
           (map cons positions labels))
         (push-component! (leap-component targets))])))
-
-(define (pairs->targets pairs cursor direction)
-  (let ([pair-groups (pairs->pair-groups pairs)])
-    (flatten
-      (map (lambda (char)
-            (map (lambda (pair label)
-                  (target))
-              (prepare-targets (hash-get pair-groups char) cursor direction)
-              (cons #f LABELS)))
-        (hash-keys->list pair-groups)))))
-
-(define (prepare-target-groups target-groups cursor direction)
-  (fold
-    (lambda (char2 result)
-      (hash-insert
-        result
-        (car char2)
-        (prepare-targets (cdr char2) cursor direction)))
-    (hash)
-    (hash->list target-groups)))
 
 (define (assign-target-labels! sublists)
   (for-each

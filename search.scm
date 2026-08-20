@@ -8,15 +8,10 @@
 
 (define DEFAULT-HEIGHT 40)
 
-(provide
-  find-view-targets
-  pairs->pair-groups)
+(provide find-view-targets)
 
 (define (upper? char)
   (not (char=? char (char-downcase char))))
-
-(define (char-matcher char1)
-  (if (upper? char1) char=? char-ci=?))
 
 (define (fold-case char1 char2)
   (if (upper? char1) char2 (char-downcase char2)))
@@ -102,8 +97,3 @@
                    cursor
                    direction))
   (cons targets (group-by-char2 targets char1)))
-
-(define (pairs->pair-groups pairs)
-  (foldl (lambda (pair groups) (hash-push groups (cdr pair) pair))
-    (hash)
-    pairs))
