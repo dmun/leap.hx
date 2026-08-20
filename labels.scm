@@ -2,6 +2,7 @@
 (require "target.scm")
 
 (define LABELS (string->list "sfnutr/SFNLHMGVQYT?"))
+(define OFFSET #f)
 (define CONCEALED-LABEL " ")
 
 (provide
@@ -44,7 +45,13 @@
 (define (labelled targets)
   (if (null? targets)
     '()
-    (zip-labels (map (lambda (p) (+ 2 p)) (cdr targets)) LABELS)))
+    (zip-labels
+      (map (lambda (p)
+                   (if OFFSET
+                       (+ 2 p)
+                       p))
+        (cdr targets))
+      LABELS)))
 
 (define (conceal-conflicts entries starts)
   (define (claimed-twice? pos)
