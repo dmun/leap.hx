@@ -83,10 +83,12 @@
        (set-status! "leap: no match")]
       [(null? (cdr ranges))
        (save_selection)
+       (set-status! "")
        (jump-to! (car ranges))
        (scrolloff-restore!)]
       [else
         (save_selection)
+        (set-status! "")
         (jump-to! (car ranges))
         (set-labels! (editor-focus)
           (map cons positions labels))
