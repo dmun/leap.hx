@@ -1,16 +1,16 @@
 (require "macros.scm")
 (require "helix/static.scm")
 
-(provide
-  label?
-  target
-  target?
-  target-start
-  target-end
-  target-range
-  target-view-id
-  target-chars
-  target-label)
+(provide label?
+         target
+         target?
+         target-start
+         target-end
+         target-range
+         target-view-id
+         target-chars
+         target-label
+         set-target-label!)
 
 (struct target (view-id chars range label)
   #:mutable
@@ -30,5 +30,3 @@
     (equal? v #f)
     (char? v)
     (string? v)))
-
-(provide set-target-label!)

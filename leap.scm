@@ -5,12 +5,19 @@
 (require "helix/configuration.scm")
 (require-builtin helix/core/text as text.)
 
+(require "macros.scm")
 (require "search.scm")
 (require "labels.scm")
 (require "overlay.scm")
 (require "target.scm")
 
-(require "macros.scm")
+(provide leap
+         leap-forward
+         leap-backward
+         leap-bidirectional
+         smart-leap-forward
+         smart-leap-backward
+         smart-leap-bidirectional)
 
 ;;; Options
 
@@ -166,12 +173,3 @@
 
 (define (leap-bidirectional)
   (leap 'both))
-
-(provide
-  leap
-  leap-forward
-  leap-backward
-  leap-bidirectional
-  smart-leap-forward
-  smart-leap-backward
-  smart-leap-bidirectional)
