@@ -1,45 +1,34 @@
+(require "macros.scm")
+(require "helix/static.scm")
+
+(provide
+  label?
+  target
+  target?
+  target-start
+  target-end
+  target-range
+  target-view-id
+  target-chars
+  target-label)
+
 (struct target (view-id chars range label)
   #:mutable
   #:transparent)
 
-(define (target-start target)
+(define/contract (target-start target)
+  (->/c target? number?)
   (range->from (target-range target)))
 
-(define (target-end target)
+(define/contract (target-end target)
+  (->/c target? number?)
   (range->to (target-range target)))
 
-(define (target-label-value? value)
+(define/contract (label? v)
+  (->/c any/c bool?)
   (or
-    (equal? value #f)
-    (char? value)
-    (string? value)))
+    (equal? v #f)
+    (char? v)
+    (string? v)))
 
-(define (target-index? value)
-  (and
-    (int? value)
-    (>= value 0)))
-
-(provide
-  (contract/out target
-    (->/c any/c any/c any/c target-label-value? target?))
-  target?
-  (contract/out target-range
-    (->/c target? any/c))
-  (contract/out target-start
-    (->/c target? any/c))
-  (contract/out target-end
-    (->/c target? any/c))
-  (contract/out target-view-id
-    (->/c target? any/c))
-  (contract/out target-chars
-    (->/c target? any/c))
-  (contract/out target-label
-    (->/c target? target-label-value?))
-  (contract/out set-target-range!
-    (->/c target? any/c any/c))
-  (contract/out set-target-view-id!
-    (->/c target? any/c any/c))
-  (contract/out set-target-chars!
-    (->/c target? any/c))
-  (contract/out set-target-label!
-    (->/c target? target-label-value? any/c)))
+(provide set-target-label!)

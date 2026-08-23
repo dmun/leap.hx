@@ -8,18 +8,9 @@
 (require "search.scm")
 (require "labels.scm")
 (require "overlay.scm")
-(require "debug.scm")
-
 (require "target.scm")
 
-(provide
-  leap
-  leap-forward
-  leap-backward
-  leap-bidirectional
-  smart-leap-forward
-  smart-leap-backward
-  smart-leap-bidirectional)
+(require "macros.scm")
 
 ;;; Options
 
@@ -42,19 +33,22 @@
 
 ;;; Jump
 
-(define (jump-to! _range)
+
+(define (jump-to! r)
   (set-current-selection-object!
     (if JUMP-SELECT
-      (range->selection _range)
-      (range->selection (range (range->from _range) (+ 1 (range->from _range))))))
+      (range->selection r)
+      (range->selection (range (range->from r) (+ 1 (range->from r))))))
   (flip_selections))
 
 ;;; Flow
 
-(define (find-target targets label)
+(define/contract (find-target targets label)
+  (->/c (listof target?) label? any/c)
   (findf (lambda (t) (eqv? (target-label t) label)) targets))
 
-(define (leap-component targets)
+(define/contract (leap-component targets)
+  (->/c (listof target?) any/c)
   (new-component! "leap"
     targets
     (lambda _ void)
@@ -69,7 +63,8 @@
             (if target event-result/close event-result/ignore-and-close))
           event-result/ignore)))))
 
-(define (resolve-targets! targets)
+(define/contract (resolve-targets! targets)
+  (->/c (listof target?) any/c)
   (let ([ranges (map target-range targets)]
         [positions (map target-start targets)]
         [labels (map target-label targets)])
@@ -94,7 +89,8 @@
           (map cons positions labels))
         (push-component! (leap-component targets))])))
 
-(define (assign-target-labels! sublists)
+(define/contract (assign-target-labels! sublists)
+  (->/c (hashof label? (listof target?)) void?)
   (for-each
     (lambda (targets)
       (for-each (lambda (x)
@@ -102,6 +98,9 @@
                  (set-target-label! (car x) (cdr x)))
         (map cons targets (cons #f LABELS))))
     (hash-values->list sublists)))
+
+(define (direction? v)
+  (memq v '(forward backward both)))
 
 ;;@doc
 ;;
@@ -113,7 +112,8 @@
 ;;
 ;; direction : 'forward | 'backward | 'both
 ;;
-(define (leap direction)
+(define/contract (leap direction)
+  (->/c direction? void?)
   ; disable scrolloff to avoid jumping screen
   (scrolloff-off!)
   (on-key-callback
@@ -166,3 +166,12 @@
 
 (define (leap-bidirectional)
   (leap 'both))
+
+(provide
+  leap
+  leap-forward
+  leap-backward
+  leap-bidirectional
+  smart-leap-forward
+  smart-leap-backward
+  smart-leap-bidirectional)
