@@ -1,0 +1,5 @@
+send $'/0c\r'
+send 'i<|'
+send $'\033'
+send 'a|>'
+wait_for '|>'
