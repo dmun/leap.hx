@@ -11,10 +11,7 @@ for name in \
     leap-no-match \
     leap-cancel \
     leap-invalid-fallthrough \
-    repeat-survives-failure \
-    sneak \
-    clever-f \
-    flash
+    repeat-survives-failure
 do
     echo "==> $name"
     "$root/test.sh" "hx-$name" "$fixture" "$root/tests/cases/$name.sh"

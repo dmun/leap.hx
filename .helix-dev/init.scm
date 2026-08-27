@@ -3,7 +3,7 @@
 (require "helix/commands.scm")
 (require "helix/configuration.scm")
 
-(require "../boing.scm")
+(require "../leap.scm")
 
 (set-status! "Loaded helix/init.scm")
 
@@ -14,10 +14,5 @@
         (normal (s leap-forward)
                 (S leap-backward)
                 (A-s leap-bidirectional)
-                (z sneak-forward)
-                (Z sneak-backward)
-                (t clever-f-forward)
-                (T clever-f-backward)
-                (d flash)
-                (q boing-repeat)
-                (Q boing-repeat-reverse)))
+                (ret leap-repeat)
+                (backspace leap-repeat-reverse)))

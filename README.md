@@ -1,6 +1,7 @@
-# <img align="left" width="250" height="100" src="../media/rabbit-transparent.png?raw=true"> leap.hx
+# leap.hx
 
-Helix implementation of [leap.nvim](https://codeberg.org/andyg/leap.nvim).
+A small Helix implementation of Leap-style motions using the Steel event
+system.
 
 ## Installation
 
@@ -17,32 +18,35 @@ forge pkg install --git https://codeberg.org/dmun/leap.hx
 ```
 
 ## Quickstart
-Import the plugin:
+
+Import the plugin and bind the motions you want:
 
 ```scheme
-(require "leap/leap.scm")
-```
+(require "leap/boing.scm")
 
-Set keymaps:
-
-```scheme
 (keymap (global)
         (normal (s leap-forward)
-                (S leap-backward)))
+                (S leap-backward)
+                (A-s leap-bidirectional)
+                (q boing-repeat)
+                (Q boing-repeat-reverse)))
 ```
 
-or:
+## Commands
 
-```scheme
-(keymap (global)
-        (normal (s leap-bidirectional)))
+- `leap-forward`, `leap-backward`, and `leap-bidirectional` narrow word starts
+  with two characters. The nearest match is selected immediately; displayed
+  labels select farther matches.
+- `boing-repeat` and `boing-repeat-reverse` rediscover targets from the current
+  cursor and repeat the last successful motion.
+
+Lowercase queries follow Helix's `search.smart-case`; uppercase characters
+match exactly.
+
+## Development
+
+Run all interaction tests with:
+
+```sh
+./tests/run.sh
 ```
-
-## Features not implemented
-- cross window jumping
-- repeatable jumps
-- none of the experimental modules
-- no multicursor implementation, not worth the complexity and doesn't really make sense
-- 
-
-## 

@@ -1,15 +1,11 @@
 (require "context.scm")
 (require "target.scm")
-(require "search.scm")
 
-(provide clear-target-labels!
-         assign-static-branch-labels!
-         assign-dynamic-labels!
+(provide assign-static-branch-labels!
          rebuild-label-cache!
          label-target)
 
-(define (clear-target-labels! targets)
-  (for-each (lambda (value) (set-target-label! value #f)) targets))
+(define default-labels (string->list "sfnutr/SFNLHMGVQYT?"))
 
 (define (zip-labels! targets labels)
   (unless (or (null? targets) (null? labels))
@@ -21,24 +17,9 @@
 (define (assign-static-branch-labels! cx)
   (for-each
     (lambda (branch)
-      (zip-labels! branch (cons #f (spec-labels (context-spec cx)))))
+      (zip-labels! branch (cons #f default-labels)))
     (hash-values->list (context-targets-by-next-char cx)))
   (set-context-targets-by-label! cx (hash)))
-
-(define (available-dynamic-labels cx)
-  (let ([safe (filter (lambda (label)
-                        (null?
-                          (narrow-targets
-                            (context-targets cx)
-                            (string-append (context-query cx)
-                                           (string label)))))
-                      (spec-labels (context-spec cx)))])
-    (if (null? safe) (spec-labels (context-spec cx)) safe)))
-
-(define (assign-dynamic-labels! cx)
-  (clear-target-labels! (context-targets cx))
-  (zip-labels! (context-targets cx) (available-dynamic-labels cx))
-  (rebuild-label-cache! cx))
 
 (define (rebuild-label-cache! cx)
   (set-context-targets-by-label!

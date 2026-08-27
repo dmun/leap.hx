@@ -36,44 +36,19 @@
                            (+ offset (cadr rest)))
                     result)))))
 
-(define (word-targets view-id rope window-start window-end)
+(define (word-targets rope window-start window-end)
   (let* ([window-rope (rope->slice rope window-start window-end)]
          [ranges (positions->ranges
                    (rope-regex-positions "\\b\\w+" window-rope)
                    window-start)])
     (map (lambda (match-range)
-           (target view-id
-                   (rope->string
+           (target (rope->string
                      (rope->slice rope
                                   (range->from match-range)
                                   (range->to match-range)))
                    match-range
                    #f))
          ranges)))
-
-(define (character-targets view-id rope window-start window-end width)
-  (let loop ([position window-start] [result '()])
-    (if (> (+ position width) window-end)
-        (reverse result)
-        (let ([key (rope->string
-                     (rope->slice rope position (+ position width)))])
-          (loop (+ position 1)
-                (if (or (string-contains? key "\n")
-                        (string-contains? key "\r"))
-                    result
-                    (cons (target view-id key
-                                  (range position (+ position width)) #f)
-                          result)))))))
-
-(define (source-targets source view-id rope window-start window-end)
-  (cond
-    [(equal? source 'word-start)
-     (word-targets view-id rope window-start window-end)]
-    [(equal? source 'two-character)
-     (character-targets view-id rope window-start window-end 2)]
-    [(equal? source 'character)
-     (character-targets view-id rope window-start window-end 1)]
-    [else (error "boing: unknown target source" source)]))
 
 (define (prepare-targets targets origin direction)
   (define (wanted? value)
@@ -92,11 +67,11 @@
                (and (= left-distance right-distance)
                     (< (target-start left) (target-start right))))))))
 
-(define (discover-targets source view-id origin direction)
+(define (discover-targets view-id origin direction)
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)])
     (prepare-targets
-      (source-targets source view-id rope (car window) (cadr window))
+      (word-targets rope (car window) (cadr window))
       origin
       direction)))
 

@@ -2,7 +2,6 @@
 
 (provide target
          target?
-         target-view-id
          target-key
          target-range
          target-label
@@ -11,7 +10,7 @@
          target-end)
 
 ;; Targets are fresh per context.  Only label is mutated after construction.
-(struct target (view-id key range label)
+(struct target (key range label)
   #:mutable
   #:transparent)
 
