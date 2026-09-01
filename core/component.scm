@@ -20,9 +20,9 @@
 (define (make-context direction)
   (let* ([view-id (editor-focus)]
          [origin (cursor-position)]
-         [saved-scrolloff (get-config-option-value "scrolloff")]
-         [targets (discover-targets view-id origin direction)])
-    (context direction view-id "" targets (hash) (hash) saved-scrolloff #f)))
+         [saved-scrolloff (get-config-option-value "scrolloff")])
+         ; [targets (discover-targets view-id origin direction)])
+    (context direction view-id "" #f (hash) (hash) saved-scrolloff #f)))
 
 (define (start-leap! cx)
   (set-option! 'scrolloff 0)
@@ -94,6 +94,13 @@
     (resolve-after-query! cx)))
 
 (define (handle-character! cx character)
+  (unless (context-targets cx)
+    (set-context-targets!
+      cx (discover-targets
+           (context-view-id cx)
+           (cursor-position)
+           (context-direction cx)
+           character)))
   (if (not (query-complete? cx))
       (append-query! cx character)
       (let ([target (label-target cx character)])
@@ -116,7 +123,7 @@
 
 (define (leap-component cx)
   (new-component!
-    'leap
+    "leap"
     cx
     (lambda _ void)
     (hash 'handle_event handle-event)))

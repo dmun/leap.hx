@@ -9,7 +9,6 @@
          target-start
          target-end)
 
-;; Targets are fresh per context.  Only label is mutated after construction.
 (struct target (key range label)
   #:mutable
   #:transparent)

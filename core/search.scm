@@ -4,6 +4,7 @@
 (require "helix/configuration.scm")
 (require-builtin helix/core/text)
 
+(require "../util.scm")
 (require "target.scm")
 
 (provide current-search-window
@@ -36,10 +37,40 @@
                            (+ offset (cadr rest)))
                     result)))))
 
-(define (word-targets rope window-start window-end)
+(transduce
+  "abcdefghijklmnop"
+  (zipping "abcdefhijklmnop")
+  (mapping (lambda (x) (string (car x) (cadr x))))
+  (into-list))
+
+(define/contract (pair-targets rope window-start window-end ch)
+  (->/c Rope? int? int? char? (listof target?))
+  (let* ([window-rope (rope->slice rope window-start window-end)]
+         [window-text (rope->string window-rope)])
+    (transduce window-text
+      (zipping (substring window-text 1))
+      (mapping (lambda (x) (string (car x) (cadr x))))
+      (enumerating)
+      (filtering (lambda (x) (matching-char? ch (string-ref (cadr x) 0))))
+      (mapping
+        (lambda (zipped)
+          (let* ([start (+ window-start (car zipped))]
+                 [end (+ start 2)])
+            (target
+                (second zipped)
+                (range start end)
+                #f))))
+      (into-list))))
+
+(define/contract (word-targets rope window-start window-end ch)
+  (->/c Rope? int? int? char? (listof target?))
   (let* ([window-rope (rope->slice rope window-start window-end)]
          [ranges (positions->ranges
-                   (rope-regex-positions "\\b\\w+" window-rope)
+                   (rope-regex-positions
+                     (string-append "\\b(?i:" (string ch) ")\\w+")
+                     ; "\\b\\w?"
+                     window-rope)
+                   ; (rope-regex-positions "[a-zA-Z\\d]{2}" window-rope)
                    window-start)])
     (map (lambda (match-range)
            (target (rope->string
@@ -50,7 +81,8 @@
                    #f))
          ranges)))
 
-(define (prepare-targets targets origin direction)
+(define/contract (prepare-targets targets origin direction)
+  (->/c (listof target?) int? symbol? (listof target?))
   (define (wanted? value)
     (let ([position (target-start value)])
       (cond
@@ -67,13 +99,14 @@
                (and (= left-distance right-distance)
                     (< (target-start left) (target-start right))))))))
 
-(define (discover-targets view-id origin direction)
+(define (discover-targets view-id origin direction ch)
   (let* ([rope (editor->text (editor->doc-id view-id))]
          [window (current-search-window rope)])
-    (prepare-targets
-      (word-targets rope (car window) (cadr window))
-      origin
-      direction)))
+    (dbg!
+      (prepare-targets
+        (word-targets rope (car window) (cadr window) ch)
+        origin
+        direction))))
 
 (define (uppercase? character)
   (not (char=? character (char-downcase character))))
